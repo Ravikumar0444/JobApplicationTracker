@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from typing import Annotated
 from database.database import get_db
 from database.models import Users
-from schemas.user import CreateUserRequest
+from schemas.user import CreateUserRequest , UserResponse
 from services.auth_service import (hash_password , authenticate_user , create_access_token , verify_access_token)
 from fastapi.security import OAuth2PasswordRequestForm , OAuth2PasswordBearer
 
@@ -19,7 +19,7 @@ oauth_bearer = OAuth2PasswordBearer(
 db_dependency = Annotated[Session , Depends(get_db)]
 
 
-@router.post("/register" , status_code=status.HTTP_201_CREATED)
+@router.post("/register" , status_code=status.HTTP_201_CREATED , response_model = UserResponse)
 async def create_user(db: db_dependency ,
                        create_user_request: CreateUserRequest):
 
@@ -50,6 +50,9 @@ async def create_user(db: db_dependency ,
 
     db.add(create_user_model)
     db.commit()
+    db.refresh(create_user_model)
+
+    return create_user_model
 
 
 @router.post("/login")

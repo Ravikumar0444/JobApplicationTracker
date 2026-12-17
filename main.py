@@ -1,7 +1,8 @@
 from fastapi import FastAPI 
 from database.database import Base , engine
 from database import models
-from routers import auth
+from routers import auth , applications
+
  
 app = FastAPI(
     title="Job Application Tracker API"
@@ -16,3 +17,4 @@ async def hello():
     }
 
 app.include_router(auth.router)
+app.include_router(applications.router)
