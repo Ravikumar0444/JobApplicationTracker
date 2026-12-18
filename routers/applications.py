@@ -87,17 +87,32 @@ async def update_application(user: user_dependency ,
 @router.delete("/application/{application_id}" , status_code = status.HTTP_204_NO_CONTENT)
 async def delete_application(user: user_dependency ,
                              db:db_dependency ,
-                             application_request: ApplicationCreated,
                              application_id: int = Path(gt =0)
                              ):
     if user is None:
-        raise HTTPException(status_code=404 , detail="Not found")
+        raise HTTPException(status_code=404 , detail="Authentication failed")
+    
+    user_application = db.query(Application).filter(Application.id == application_id).filter(Application.user_id == user.id).first()
+    if user_application is None:
+        raise HTTPException(status_code=404 , detail="Not Found")
 
     db.query(Application).filter(Application.id == application_id).filter(Application.user_id == user.id).delete()
 
     db.commit()
     
 
-
+@router.get("/status/{status}" , status_code=status.HTTP_200_OK)
+async def get_status(user: user_dependency , 
+                     db: db_dependency ,
+                     status: str):
+    if user is None:
+        raise HTTPException(status_code=404 , detail="Authentication failed")
     
+    user_application = db.query(Application).filter(Application.status == status).filter(Application.user_id == user.id).all()
+    if user_application is None:
+        raise HTTPException(status_code=404 , detail= "Not found")
+
+    return user_application
+    
+
     
