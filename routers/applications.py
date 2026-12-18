@@ -1,11 +1,11 @@
 from typing import Annotated
-from fastapi import APIRouter , Depends , status , HTTPException , Path
-from database.models import Users
+from fastapi import APIRouter , Depends , status , HTTPException , Path , Query
+from database.models import Users , Application
 from routers.auth import get_current_user
 from database.database import get_db
 from sqlalchemy.orm import Session
 from schemas.application import ApplicationCreated , ApplicationResponse
-from database.models import Application
+
 
 router = APIRouter(
     prefix = "/applications",
@@ -40,12 +40,52 @@ async def create_application(db : db_dependency ,
     return user_application
 
 @router.get("/" , status_code=status.HTTP_200_OK)
-async def get_application(user : user_dependency , db : db_dependency):
+async def get_applications(user : user_dependency , db : db_dependency):
 
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED , detail="Authentication failed")
 
     return db.query(Application).filter(Application.user_id == user.id).all()
+
+@router.get("/application" , status_code=status.HTTP_200_OK)
+async def get_applicaton_by(user : user_dependency ,
+                            db : db_dependency,
+                            company : str = Query(None),
+                            status : str = Query(None),
+                            job_role : str = Query(None),
+                            sort_by: str = Query("application_date"),
+                            order: str = Query("desc") 
+                            ):
+    if user is None:
+        raise HTTPException(status_code=401 , detail="Authentication failed")
+    user_query = db.query(Application).filter(Application.user_id == user.id)
+
+    # Search by company name 
+    if company:
+        user_query = user_query.filter(Application.company_name.ilike(f"%{company}%"))
+
+    # Filter by application status
+    if status:
+        user_query = user_query.filter(Application.status == status)
+
+    # Find Application by job role
+    if job_role:
+        user_query = user_query.filter(Application.job_role.ilike(f"%{job_role}%"))
+
+    # Sort by application date
+    if sort_by == "application_date":
+        if order == "asc":
+            user_query = user_query.order_by(
+                Application.application_date.asc()
+            )
+
+        elif order == "desc":
+            user_query = user_query.order_by(
+                Application.application_date.desc()
+            )
+
+
+    return user_query.all()
 
 
 @router.get("/application/{application_id}" , status_code=status.HTTP_200_OK)
@@ -115,4 +155,3 @@ async def get_status(user: user_dependency ,
     return user_application
     
 
-    
