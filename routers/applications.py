@@ -119,7 +119,6 @@ async def update_application(user: user_dependency ,
     user_application.status = application_request.status
     user_application.application_date = application_request.application_date
     
-    db.add(user_application)
     db.commit()
     db.refresh(user_application)
 

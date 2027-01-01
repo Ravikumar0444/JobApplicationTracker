@@ -92,4 +92,3 @@ def get_current_user(token : Annotated[str , Depends(oauth_bearer)] ,
 
     return user
         
-    
